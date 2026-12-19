@@ -1,0 +1,109 @@
+# THEIA 04-05 benign segment, processed separately to cap peak memory.
+#
+# This is a preprocessing part, not a final evaluation dataset.  The final
+# benign-holdout dataset is assembled by merging these samples with the
+# existing 04-10 campaign samples in configs/theia_e3_bh.yaml.
+seed: 42
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  splits_dir: data/splits
+
+ground_truth:
+  enabled: true
+  dir: data/Ground_Truth
+  engagement: E3
+  label_kinds: [subject]
+  object_state_change_only: false
+
+darpa_tc:
+  reader: THEIA
+  raw_subdir: theia
+  include_platforms: [THEIA]
+  include_files:
+    - ta1-theia-e3-official-3.json.tar.gz
+  include_members:
+    - ta1-theia-e3-official-3.json
+  max_events_debug: 200000
+  max_events_main: 2000000
+  text_batch_size: 256
+  text_device: cuda
+  text_model: sentence-transformers/all-MiniLM-L6-v2
+
+preprocessing:
+  split_mode: chronological
+  test_size: 0.20
+  valid_size: 0.15
+  window_sizes_sec: [60]
+  window_stride_sec: 60
+  segment_sec: 3600
+  closure_mode: directed
+  closure_lookahead_sec: 60
+  dependency_hops: 1
+  dependency_threshold: 0.58
+  chunking_mode: dependency
+  chunk_dependency_threshold: 0.68
+  strong_relations: [same_subject, fd_lifecycle, parent_process, network_flow, memory_permission]
+  chunk_merge_max_dt_sec: 3600
+  max_chunk_size: 96
+  min_events_per_window: 8
+  max_events_per_window: 60000
+  text_backend: minilm
+  write_dependencies: false
+
+dependency:
+  beta: 0.25
+  lambda_time: 0.01
+  max_history_per_key: 2
+  relation_base_weights:
+    same_subject: 0.78
+    same_object: 0.62
+    fd_lifecycle: 0.96
+    parent_process: 0.90
+    same_exec: 0.54
+    network_flow: 0.92
+    memory_permission: 0.88
+    attack_evidence_link: 0.99
+
+model:
+  hidden_dim: 192
+  text_dim: 384
+  node_vocab_size: 262144
+  node_type_size: 16
+  rel_size: 64
+  graph_layers: 2
+  chunk_layers: 2
+  chunk_heads: 4
+  text_context_layers: 2
+  text_context_heads: 4
+  dropout: 0.25
+  temperature: 0.12
+  dep_negative_gamma: null
+  top_k: 3
+  use_graph: true
+  use_text: true
+  use_alignment: true
+  use_dependency_weighted_nce: true
+  use_chunk_gnn: true
+  use_context_text: true
+  graph_checkpoint: true
+  use_event_attention_readout: true
+  use_mil: true
+  use_event_alignment: false
+
+training:
+  device: cuda
+  epochs: 8
+  batch_size: 1
+  grad_accum_steps: 8
+  lr: 0.0007
+  weight_decay: 0.0001
+  amp: true
+  patience: 4
+  focal_gamma: 1.5
+  lambda_align: 0.08
+  lambda_mil: 0.35
+  use_weighted_sampler: false
+  model_selection: loss
+  num_workers: 0

@@ -1,0 +1,123 @@
+# DARPA TC E3 / TRACE -- post-campaign benign holdout.
+#
+# The available TRACE release begins at 13:56 on 04-13, inside the
+# phishing-executable campaign.  We hold out the campaign interval and use the
+# subsequent benign traffic (14:35-15:40) for alignment training and
+# calibration.  This is deliberately labelled a backward-in-time stress test:
+# it answers whether a detector fitted on later benign activity can recover an
+# earlier, sparse process campaign, but it is not a pre-deployment forecast.
+#
+# The official annotations contain 27 malicious subjects.  Earlier ad-hoc
+# probes reported zero hits because they matched only the event UUID; matching
+# the event subject UUID identifies 176,000 malicious actions in the complete
+# downloaded archive and tens of thousands in the held-out interval.
+seed: 42
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  splits_dir: data/splits
+
+ground_truth:
+  enabled: true
+  dir: data/Ground_Truth
+  engagement: E3
+  label_kinds: [subject]
+  object_state_change_only: false
+
+darpa_tc:
+  reader: TRACE
+  raw_subdir: trace
+  include_platforms: [TRACE]
+  include_files:
+    - ta1-trace-e3-official-1.json.tar.gz
+  include_members:
+    - ta1-trace-e3-official-1.json
+    - ta1-trace-e3-official-1.json.1
+  max_events_debug: 200000
+  max_events_main: 7500000
+  text_batch_size: 512
+  text_device: cuda
+  text_model: sentence-transformers/all-MiniLM-L6-v2
+
+preprocessing:
+  split_mode: post_attack_holdout
+  # 2018-04-13 14:35:00 UTC, the end of trace_e3_phishing_executable_0413.
+  attack_holdout_end: 1523630100
+  valid_size: 0.15
+  window_sizes_sec: [60]
+  window_stride_sec: 60
+  segment_sec: 3600
+  closure_mode: directed
+  closure_lookahead_sec: 30
+  dependency_hops: 1
+  dependency_threshold: 0.58
+  chunking_mode: dependency
+  chunk_dependency_threshold: 0.68
+  strong_relations: [same_subject, fd_lifecycle, parent_process, network_flow, memory_permission]
+  chunk_merge_max_dt_sec: 300
+  max_chunk_size: 128
+  min_events_per_window: 8
+  max_events_per_window: 200000
+  text_backend: minilm
+  text_memmap: true
+  write_dependencies: false
+
+dependency:
+  beta: 0.25
+  lambda_time: 0.01
+  # TRACE is the densest capture in the study.  Keeping two historical links
+  # per entity produced more than 100M edges; the one-link history retains the
+  # immediately preceding causal transition and keeps preprocessing bounded.
+  max_history_per_key: 1
+  relation_base_weights:
+    same_subject: 0.78
+    same_object: 0.62
+    fd_lifecycle: 0.96
+    parent_process: 0.90
+    same_exec: 0.54
+    network_flow: 0.92
+    memory_permission: 0.88
+    attack_evidence_link: 0.99
+
+model:
+  hidden_dim: 192
+  text_dim: 384
+  node_vocab_size: 262144
+  node_type_size: 16
+  rel_size: 64
+  graph_layers: 2
+  chunk_layers: 2
+  chunk_heads: 4
+  text_context_layers: 2
+  text_context_heads: 4
+  dropout: 0.25
+  temperature: 0.12
+  dep_negative_gamma: null
+  top_k: 3
+  use_graph: true
+  use_text: true
+  use_alignment: true
+  use_dependency_weighted_nce: true
+  use_chunk_gnn: true
+  use_context_text: true
+  graph_checkpoint: true
+  use_event_attention_readout: true
+  use_mil: true
+  use_event_alignment: false
+
+training:
+  device: cuda
+  epochs: 8
+  batch_size: 1
+  grad_accum_steps: 8
+  lr: 0.0007
+  weight_decay: 0.0001
+  amp: true
+  patience: 4
+  focal_gamma: 1.5
+  lambda_align: 0.08
+  lambda_mil: 0.35
+  use_weighted_sampler: false
+  model_selection: loss
+  num_workers: 0

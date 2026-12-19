@@ -1,0 +1,97 @@
+seed: 42
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  splits_dir: data/splits
+
+darpa_tc:
+  include_platforms: [CADETS, THEIA, TRACE]
+  max_events_debug: 20000
+  text_batch_size: 128
+  text_device: cpu
+  text_model: sentence-transformers/all-MiniLM-L6-v2
+
+synthetic:
+  duration_sec: 14400
+  n_hosts: 3
+  benign_events_per_sec: 1.2
+  n_attacks: 12
+  n_decoys: 18
+  stage_gap_sec: 25
+  attack_jitter_sec: 6
+  emit_attack_evidence: false
+
+preprocessing:
+  split_mode: chronological
+  test_size: 0.20
+  valid_size: 0.15
+  window_sizes_sec: [60]
+  window_stride_sec: 30
+  segment_sec: 600
+  closure_mode: directed
+  closure_lookahead_sec: 300
+  dependency_hops: 1
+  dependency_threshold: 0.55
+  chunking_mode: dependency
+  chunk_dependency_threshold: 0.68
+  strong_relations: [same_subject, fd_lifecycle, parent_process, network_flow, memory_permission]
+  chunk_merge_max_dt_sec: 600
+  max_chunk_size: 48
+  min_events_per_window: 1
+  max_events_per_window: 100000
+
+dependency:
+  beta: 0.25
+  lambda_time: 0.01
+  max_history_per_key: 3
+  relation_base_weights:
+    same_subject: 0.78
+    same_object: 0.62
+    fd_lifecycle: 0.96
+    parent_process: 0.90
+    same_exec: 0.54
+    network_flow: 0.92
+    memory_permission: 0.88
+    attack_evidence_link: 0.99
+
+model:
+  hidden_dim: 64
+  text_dim: 384
+  node_vocab_size: 8192
+  node_type_size: 16
+  rel_size: 32
+  graph_layers: 2
+  chunk_layers: 1
+  chunk_heads: 4
+  text_context_layers: 1
+  text_context_heads: 4
+  dropout: 0.2
+  temperature: 0.12
+  dep_negative_gamma: null
+  top_k: 3
+  use_graph: true
+  use_text: true
+  use_alignment: true
+  use_dependency_weighted_nce: true
+  use_chunk_gnn: true
+  use_context_text: true
+  graph_checkpoint: true
+  use_event_attention_readout: true
+  use_mil: true
+
+training:
+  device: cpu
+  epochs: 30
+  batch_size: 8
+  grad_accum_steps: 1
+  lr: 0.001
+  weight_decay: 0.0001
+  amp: false
+  patience: 8
+  focal_gamma: 1.5
+  use_weighted_sampler: false
+  model_selection: auc_pr
+  lambda_align: 0.08
+  lambda_mil: 0.35
+  num_workers: 0

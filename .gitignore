@@ -1,0 +1,40 @@
+# Secrets and editor/OS state
+.env
+.vscode/
+.idea/
+.agents/
+.DS_Store
+Thumbs.db
+
+# Python build and cache state
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.eggs/
+dist/
+build/
+
+# Local environments, downloaded models, wheels and large work products
+venv/
+.venv/
+env/
+sentence-transformers/
+.wheels/
+work/
+*.pt
+*.pth
+*.onnx
+*.parquet
+*.npy
+*.npz
+*.pkl
+*.log
+
+# Raw data and locally generated research outputs
+/data/
+/outputs/
+/paper/
+
+# Third-party source checkouts are documented, not redistributed
+/baselines/

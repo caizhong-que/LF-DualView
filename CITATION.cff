@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "LF-DualView: Graph-Text Provenance Anomaly Detection Software"
+type: software
+version: 0.4.0
+license: MIT
+repository-code: "https://github.com/caizhong-que/LF-DualView"
+url: "https://github.com/caizhong-que/LF-DualView"
+authors:
+  - family-names: Que
+    given-names: Caizhong
+  - family-names: Dong
+    given-names: Guofang
+  - family-names: Cheng
+    given-names: Shihao
+keywords:
+  - provenance graph
+  - anomaly detection
+  - security logs
+  - graph-text alignment
+  - reproducible evaluation

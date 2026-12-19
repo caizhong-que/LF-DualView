@@ -1,0 +1,120 @@
+# DARPA TC E3 / THEIA -- wide, temporally controlled evaluation.
+#
+# The single-segment runs used only 1 of the 14 THEIA segments on disk (7.6% of
+# the platform), which left 4.2 h of capture and 49% positive windows -- no
+# benign diversity and no way to tell a real signal from temporal drift.
+#
+# This configuration uses four contiguous segments:
+#
+#   .6  2018-04-11 22:17 -> 04-12 10:19
+#   .7  2018-04-12 10:19 -> 04-12 14:35   <- contains the 04-12 campaign
+#   .8  2018-04-12 14:35 -> 04-12 18:57
+#   .9  2018-04-12 18:57 -> 04-12 23:20
+#
+# 18.7 M events over 25.1 h, with the campaign at ~58% of the timeline and
+# 9.5 h of benign activity AFTER it.  All other parameters are identical to the
+# single-segment THEIA run, so the two are directly comparable.
+seed: 42
+
+data:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  splits_dir: data/splits
+
+ground_truth:
+  enabled: true
+  dir: data/Ground_Truth
+  engagement: E3
+  label_kinds: [subject, file]
+  object_state_change_only: true
+
+darpa_tc:
+  reader: THEIA
+  raw_subdir: theia
+  include_platforms: [THEIA]
+  include_members:
+    - ta1-theia-e3-official-6r.json.6
+    - ta1-theia-e3-official-6r.json.7
+    - ta1-theia-e3-official-6r.json.8
+    - ta1-theia-e3-official-6r.json.9
+  max_events_debug: 200000
+  max_events_main: 25000000
+  text_batch_size: 256
+  text_device: cuda
+  text_model: sentence-transformers/all-MiniLM-L6-v2
+
+preprocessing:
+  split_mode: stratified
+  test_size: 0.20
+  valid_size: 0.10
+  window_sizes_sec: [60]
+  window_stride_sec: 60
+  segment_sec: 3600
+  closure_mode: directed
+  closure_lookahead_sec: 600
+  dependency_hops: 1
+  dependency_threshold: 0.58
+  chunking_mode: dependency
+  chunk_dependency_threshold: 0.68
+  strong_relations: [same_subject, fd_lifecycle, parent_process, network_flow, memory_permission]
+  chunk_merge_max_dt_sec: 3600
+  max_chunk_size: 96
+  min_events_per_window: 8
+  max_events_per_window: 400000
+  text_backend: auto
+  write_dependencies: false
+
+dependency:
+  beta: 0.25
+  lambda_time: 0.01
+  max_history_per_key: 2
+  relation_base_weights:
+    same_subject: 0.78
+    same_object: 0.62
+    fd_lifecycle: 0.96
+    parent_process: 0.90
+    same_exec: 0.54
+    network_flow: 0.92
+    memory_permission: 0.88
+    attack_evidence_link: 0.99
+
+model:
+  hidden_dim: 192
+  text_dim: 384
+  node_vocab_size: 262144
+  node_type_size: 16
+  rel_size: 64
+  graph_layers: 2
+  chunk_layers: 2
+  chunk_heads: 4
+  text_context_layers: 2
+  text_context_heads: 4
+  dropout: 0.25
+  temperature: 0.12
+  dep_negative_gamma: null
+  top_k: 3
+  use_graph: true
+  use_text: true
+  use_alignment: true
+  use_dependency_weighted_nce: true
+  use_chunk_gnn: true
+  use_context_text: true
+  graph_checkpoint: true
+  use_event_attention_readout: true
+  use_mil: true
+
+training:
+  device: cuda
+  epochs: 8
+  batch_size: 1
+  grad_accum_steps: 8
+  lr: 0.0007
+  weight_decay: 0.0001
+  amp: true
+  patience: 4
+  focal_gamma: 1.5
+  lambda_align: 0.08
+  lambda_mil: 0.35
+  use_weighted_sampler: false
+  model_selection: auc_pr
+  num_workers: 0

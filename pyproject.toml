@@ -1,0 +1,53 @@
+[project]
+name = "lf-dualview"
+version = "0.4.0"
+description = "LF-DualView: audited graph-text provenance chunk anomaly detection"
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [
+    { name = "Caizhong Que" },
+    { name = "Guofang Dong" },
+    { name = "Shihao Cheng" },
+]
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "pyarrow>=14.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.10",
+    "tqdm>=4.66",
+    "pyyaml>=6.0",
+    "torch>=2.0",
+    "torch-geometric>=2.4",
+    "sentence-transformers>=2.2",
+]
+
+[project.optional-dependencies]
+# Minimal runtime for the dataset-free validation path (no model downloads).
+light = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.10",
+    "tqdm>=4.66",
+    "pyyaml>=6.0",
+    "torch>=2.0",
+    "torch-geometric>=2.4",
+]
+dev = [
+    "pytest>=7.0",
+    "matplotlib>=3.8",
+    "pdfplumber>=0.11",
+    "pypdf>=5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/caizhong-que/LF-DualView"
+Repository = "https://github.com/caizhong-que/LF-DualView"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.packages.find]
+include = ["lf_dualview*"]
